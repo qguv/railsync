@@ -1,9 +1,8 @@
 """RailSync CLI - Import NS travel data into Träwelling."""
 
 import json
-import sys
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated
 
 import structlog
 import typer
@@ -11,15 +10,15 @@ from rich.console import Console
 from rich.table import Table
 
 from railsync import __version__
-from railsync.config import Settings, get_settings
+from railsync.config import get_settings
 from railsync.models.ns_trip import NSExportFormat
 from railsync.models.traewelling import BusinessType, Visibility
-from railsync.parsers.base import detect_format, ParseError
+from railsync.parsers.base import ParseError, detect_format
 from railsync.parsers.business_parser import BusinessParser
 from railsync.parsers.consumer_parser import ConsumerParser
 from railsync.services.checkin_service import CheckinService
 from railsync.services.station_mapper import StationMapper
-from railsync.services.traewelling_client import TraewellingClient, TraewellingAPIError
+from railsync.services.traewelling_client import TraewellingAPIError, TraewellingClient
 
 # Initialize
 app = typer.Typer(
@@ -45,7 +44,9 @@ def setup_logging(debug: bool = False) -> None:
             structlog.processors.TimeStamper(fmt="iso"),
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
-            structlog.processors.JSONRenderer() if not debug else structlog.dev.ConsoleRenderer(),
+            structlog.processors.JSONRenderer()
+            if not debug
+            else structlog.dev.ConsoleRenderer(),
         ],
         wrapper_class=structlog.stdlib.BoundLogger,
         context_class=dict,
@@ -54,6 +55,7 @@ def setup_logging(debug: bool = False) -> None:
     )
 
     import logging
+
     logging.basicConfig(
         format="%(message)s",
         level=logging.DEBUG if debug else logging.INFO,
@@ -70,7 +72,7 @@ def version_callback(value: bool) -> None:
 @app.callback()
 def main(
     version: Annotated[
-        Optional[bool],
+        bool | None,
         typer.Option("--version", "-v", callback=version_callback, is_eager=True),
     ] = None,
 ) -> None:
@@ -80,8 +82,10 @@ def main(
 
 @app.command()
 def auth(
-    client_id: Annotated[Optional[str], typer.Option(help="OAuth2 client ID")] = None,
-    client_secret: Annotated[Optional[str], typer.Option(help="OAuth2 client secret")] = None,
+    client_id: Annotated[str | None, typer.Option(help="OAuth2 client ID")] = None,
+    client_secret: Annotated[
+        str | None, typer.Option(help="OAuth2 client secret")
+    ] = None,
 ) -> None:
     """Authenticate with Träwelling via OAuth2.
 
@@ -90,18 +94,22 @@ def auth(
     """
     try:
         settings = get_settings()
-    except Exception:
+    except Exception as e:
         if not client_id or not client_secret:
             console.print(
                 "[red]Error:[/red] Missing credentials. Provide via --client-id/--client-secret "
                 "or set TRAEWELLING_CLIENT_ID/TRAEWELLING_CLIENT_SECRET environment variables."
             )
-            raise typer.Exit(1)
+            raise typer.Exit(1) from e
         settings = None
 
     cid = client_id or (settings.traewelling_client_id if settings else "")
     csecret = client_secret or (settings.traewelling_client_secret if settings else "")
-    redirect_uri = settings.traewelling_redirect_uri if settings else "http://localhost:8000/callback"
+    redirect_uri = (
+        settings.traewelling_redirect_uri
+        if settings
+        else "http://localhost:8000/callback"
+    )
 
     client = TraewellingClient(
         client_id=cid,
@@ -124,13 +132,15 @@ def auth(
 
         # Get user info
         user = client.get_user()
-        console.print(f"\nLogged in as: [bold]{user.displayName}[/bold] (@{user.username})")
+        console.print(
+            f"\nLogged in as: [bold]{user.displayName}[/bold] (@{user.username})"
+        )
         console.print(f"Total distance: {user.totalDistance / 1000:.1f} km")
         console.print(f"Points: {user.points}")
 
     except TraewellingAPIError as e:
         console.print(f"[red]Authentication failed:[/red] {e}")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         client.close()
 
@@ -139,11 +149,11 @@ def auth(
 def parse(
     file: Annotated[Path, typer.Argument(help="NS export file (CSV or XLS)")],
     format: Annotated[
-        Optional[str],
+        str | None,
         typer.Option(help="Force format: 'business' or 'consumer'"),
     ] = None,
     output: Annotated[
-        Optional[Path],
+        Path | None,
         typer.Option("--output", "-o", help="Output JSON file"),
     ] = None,
 ) -> None:
@@ -165,10 +175,7 @@ def parse(
         df = parser._read_file(file)
 
         # Determine format
-        if format:
-            detected_format = NSExportFormat(format)
-        else:
-            detected_format = detect_format(df)
+        detected_format = NSExportFormat(format) if format else detect_format(df)
 
         console.print(f"Detected format: [cyan]{detected_format.value}[/cyan]")
 
@@ -221,26 +228,34 @@ def parse(
 
     except ParseError as e:
         console.print(f"[red]Parse error:[/red] {e}")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
 
 
 @app.command(name="import")
 def import_trips(
     file: Annotated[Path, typer.Argument(help="NS export file (CSV or XLS)")],
-    dry_run: Annotated[bool, typer.Option("--dry-run", "-n", help="Don't actually check in")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", "-n", help="Don't actually check in")
+    ] = False,
     visibility: Annotated[
         int,
-        typer.Option("--visibility", "-V", help="Visibility (0=public, 1=unlisted, 2=followers, 3=private)"),
+        typer.Option(
+            "--visibility",
+            "-V",
+            help="Visibility (0=public, 1=unlisted, 2=followers, 3=private)",
+        ),
     ] = 0,
     message: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--message", "-m", help="Status message for check-ins"),
     ] = None,
-    max_age: Annotated[
+    _max_age: Annotated[
         int,
         typer.Option("--max-age", help="Maximum trip age in days"),
     ] = 7,
-    debug: Annotated[bool, typer.Option("--debug", help="Enable debug logging")] = False,
+    debug: Annotated[
+        bool, typer.Option("--debug", help="Enable debug logging")
+    ] = False,
 ) -> None:
     """Import NS trips into Träwelling.
 
@@ -259,7 +274,7 @@ def import_trips(
     except Exception as e:
         console.print(f"[red]Configuration error:[/red] {e}")
         console.print("Run 'railsync auth' first or set environment variables.")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
 
     # Load token
     if not settings.token_file.exists():
@@ -327,7 +342,9 @@ def import_trips(
 
         results = []
         for i, trip in enumerate(complete_trips, 1):
-            console.print(f"  [{i}/{len(complete_trips)}] {trip.departure_station} -> {trip.arrival_station}")
+            console.print(
+                f"  [{i}/{len(complete_trips)}] {trip.departure_station} -> {trip.arrival_station}"
+            )
             result = checkin_service.checkin_trip(trip, status_message=message)
             results.append(result)
 
@@ -339,13 +356,17 @@ def import_trips(
         console.print(f"  Failed: [red]{summary['failed']}[/red]")
         console.print(f"  Skipped: [yellow]{summary['skipped']}[/yellow]")
 
-        if summary['successful'] > 0:
-            console.print(f"\n  Total points earned: [bold green]{summary['total_points']}[/bold green]")
-            console.print(f"  Total distance: [bold]{summary['total_distance_km']:.1f}[/bold] km")
+        if summary["successful"] > 0:
+            console.print(
+                f"\n  Total points earned: [bold green]{summary['total_points']}[/bold green]"
+            )
+            console.print(
+                f"  Total distance: [bold]{summary['total_distance_km']:.1f}[/bold] km"
+            )
 
-        if summary['errors']:
+        if summary["errors"]:
             console.print("\n[red]Errors:[/red]")
-            for error in summary['errors'][:5]:
+            for error in summary["errors"][:5]:
                 console.print(f"  • {error}")
 
         # Save station cache
@@ -353,15 +374,19 @@ def import_trips(
 
     except TraewellingAPIError as e:
         console.print(f"[red]API error:[/red] {e}")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         client.close()
 
 
 @app.command()
 def stations(
-    search: Annotated[Optional[str], typer.Argument(help="Station name to search")] = None,
-    list_all: Annotated[bool, typer.Option("--list", "-l", help="List all stations")] = False,
+    search: Annotated[
+        str | None, typer.Argument(help="Station name to search")
+    ] = None,
+    list_all: Annotated[
+        bool, typer.Option("--list", "-l", help="List all stations")
+    ] = False,
 ) -> None:
     """Search or list NS stations.
 
@@ -384,7 +409,8 @@ def stations(
         # Search stations
         search_lower = search.lower()
         matches = [
-            s for s in stations_data
+            s
+            for s in stations_data
             if search_lower in s["name"].lower() or search_lower in s["code"].lower()
         ]
 

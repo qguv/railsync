@@ -1,6 +1,6 @@
 """Check-in service for creating Träwelling check-ins from NS trips."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -136,7 +136,7 @@ class CheckinService:
 
         # Make departure_time timezone-aware (assume UTC) for comparison
         if departure_time.tzinfo is None:
-            departure_time_aware = departure_time.replace(tzinfo=timezone.utc)
+            departure_time_aware = departure_time.replace(tzinfo=UTC)
         else:
             departure_time_aware = departure_time
 

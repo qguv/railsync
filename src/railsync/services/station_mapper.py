@@ -2,7 +2,6 @@
 
 import json
 from pathlib import Path
-from typing import Any
 
 import structlog
 from rapidfuzz import fuzz, process
@@ -99,7 +98,9 @@ class StationMapper:
                 data = json.load(f)
 
             for name, station_data in data.items():
-                self._traewelling_cache[name.lower()] = TraewellingStation(**station_data)
+                self._traewelling_cache[name.lower()] = TraewellingStation(
+                    **station_data
+                )
 
             logger.info("Loaded station cache", count=len(data))
         except Exception as e:
@@ -137,7 +138,7 @@ class StationMapper:
         # Remove common suffixes
         for suffix in [" (nl)", " station", " ns"]:
             if normalized.endswith(suffix):
-                normalized = normalized[:-len(suffix)]
+                normalized = normalized[: -len(suffix)]
 
         # Expand common abbreviations
         parts = normalized.split("-")

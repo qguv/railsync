@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from enum import Enum
+from enum import Enum, StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -14,7 +14,7 @@ class TravelClass(int, Enum):
     FIRST = 1
 
 
-class TripType(str, Enum):
+class TripType(StrEnum):
     """Trip type classification."""
 
     PRIVATE = "private"
@@ -73,14 +73,16 @@ class NSTrip(BaseModel):
     is_complete: bool = Field(True, description="Whether trip has both check-in/out")
 
     # Source format tracking
-    source_format: str = Field("unknown", description="Source format: business or consumer")
+    source_format: str = Field(
+        "unknown", description="Source format: business or consumer"
+    )
 
     model_config = ConfigDict(
         ser_json_timedelta="iso8601",
     )
 
 
-class NSExportFormat(str, Enum):
+class NSExportFormat(StrEnum):
     """NS export format type."""
 
     BUSINESS = "business"  # XLS from Mijn NS Zakelijk

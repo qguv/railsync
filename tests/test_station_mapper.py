@@ -33,7 +33,9 @@ class TestStationMapper:
         return client
 
     @pytest.fixture
-    def mapper(self, mock_client: MagicMock, sample_stations_json: Path) -> StationMapper:
+    def mapper(
+        self, mock_client: MagicMock, sample_stations_json: Path
+    ) -> StationMapper:
         """Create a StationMapper with test data."""
         return StationMapper(
             client=mock_client,
@@ -104,7 +106,7 @@ class TestStationMapper:
         assert mock_client.search_station_by_coordinates.call_count == 1
 
     def test_get_station_pair(
-        self, mapper: StationMapper, mock_client: MagicMock
+        self, mapper: StationMapper, _mock_client: MagicMock
     ) -> None:
         """Test getting departure and arrival station pair."""
         departure, arrival = mapper.get_station_pair(

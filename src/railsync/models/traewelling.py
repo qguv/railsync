@@ -107,7 +107,9 @@ class DepartureInfo(BaseModel):
 
     tripId: str = Field(..., description="Hafas trip ID")
     direction: str = Field(..., description="Direction/destination")
-    plannedWhen: str | None = Field(None, description="Planned departure time (ISO string)")
+    plannedWhen: str | None = Field(
+        None, description="Planned departure time (ISO string)"
+    )
     when: str | None = Field(None, description="Actual departure time (ISO string)")
     platform: str | None = Field(None, description="Platform number")
     line: dict | None = Field(None, description="Line information")

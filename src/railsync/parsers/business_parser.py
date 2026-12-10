@@ -130,7 +130,9 @@ class BusinessParser(BaseParser):
         check_out_str = self._get_value(row, "check uit", "")
 
         check_in_time = self._parse_datetime(date_str, check_in_str)
-        check_out_time = self._parse_datetime(date_str, check_out_str) if check_out_str else None
+        check_out_time = (
+            self._parse_datetime(date_str, check_out_str) if check_out_str else None
+        )
 
         # Determine if trip is complete
         destination = self._get_value(row, "bestemming", "")
@@ -161,7 +163,9 @@ class BusinessParser(BaseParser):
             source_format=NSExportFormat.BUSINESS,
         )
 
-    def _get_value(self, row: pd.Series, col_name: str, default: str | None) -> str | None:
+    def _get_value(
+        self, row: pd.Series, col_name: str, default: str | None
+    ) -> str | None:
         """Get value from row by column name (case-insensitive).
 
         Args:
@@ -204,14 +208,14 @@ class BusinessParser(BaseParser):
             # Try DD-MM-YYYY
             try:
                 date_part = datetime.strptime(date_str, "%d-%m-%Y").date()
-            except ValueError:
-                raise ValueError(f"Cannot parse date: {date_str}")
+            except ValueError as e:
+                raise ValueError(f"Cannot parse date: {date_str}") from e
 
         # Parse time (HH:MM)
         try:
             time_part = datetime.strptime(time_str, "%H:%M").time()
-        except ValueError:
-            raise ValueError(f"Cannot parse time: {time_str}")
+        except ValueError as e:
+            raise ValueError(f"Cannot parse time: {time_str}") from e
 
         return datetime.combine(date_part, time_part)
 

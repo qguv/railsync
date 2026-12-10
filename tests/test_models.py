@@ -1,9 +1,6 @@
 """Tests for NS data models."""
 
-from datetime import datetime
 from decimal import Decimal
-
-import pytest
 
 from railsync.models.ns_trip import (
     NSExportFormat,

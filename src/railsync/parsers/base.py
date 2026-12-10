@@ -66,7 +66,9 @@ class BaseParser(ABC):
                 # Try different encodings
                 for encoding in ["utf-8", "windows-1252", "latin-1"]:
                     try:
-                        df = pd.read_csv(file_path, encoding=encoding, sep=None, engine="python")
+                        df = pd.read_csv(
+                            file_path, encoding=encoding, sep=None, engine="python"
+                        )
                         logger.debug("Read CSV file", encoding=encoding, rows=len(df))
                         return df
                     except UnicodeDecodeError:

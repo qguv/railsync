@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from railsync.models.ns_trip import NSExportFormat, TravelClass
-from railsync.parsers.base import ParseError, detect_format
+from railsync.parsers.base import detect_format
 from railsync.parsers.business_parser import BusinessParser
 from railsync.parsers.consumer_parser import ConsumerParser
 
@@ -16,29 +16,35 @@ class TestFormatDetection:
 
     def test_detect_business_format(self) -> None:
         """Test detecting business format by Dag column."""
-        df = pd.DataFrame({
-            "Dag": ["ma", "di"],
-            "Datum": ["20-10-25", "21-10-25"],
-            "Vertrek": ["Amsterdam", "Rotterdam"],
-        })
+        df = pd.DataFrame(
+            {
+                "Dag": ["ma", "di"],
+                "Datum": ["20-10-25", "21-10-25"],
+                "Vertrek": ["Amsterdam", "Rotterdam"],
+            }
+        )
         assert detect_format(df) == NSExportFormat.BUSINESS
 
     def test_detect_consumer_format(self) -> None:
         """Test detecting consumer format by Transactie column."""
-        df = pd.DataFrame({
-            "Datum": ["5/9/2025"],
-            "Vertrek": ["Amsterdam"],
-            "Transactie": ["Reis"],
-            "Kl": [2],
-        })
+        df = pd.DataFrame(
+            {
+                "Datum": ["5/9/2025"],
+                "Vertrek": ["Amsterdam"],
+                "Transactie": ["Reis"],
+                "Kl": [2],
+            }
+        )
         assert detect_format(df) == NSExportFormat.CONSUMER
 
     def test_detect_unknown_format(self) -> None:
         """Test detecting unknown format."""
-        df = pd.DataFrame({
-            "Column1": ["value1"],
-            "Column2": ["value2"],
-        })
+        df = pd.DataFrame(
+            {
+                "Column1": ["value1"],
+                "Column2": ["value2"],
+            }
+        )
         assert detect_format(df) == NSExportFormat.UNKNOWN
 
 
@@ -48,20 +54,24 @@ class TestBusinessParser:
     def test_can_parse_business_format(self) -> None:
         """Test parser recognizes business format."""
         parser = BusinessParser()
-        df = pd.DataFrame({
-            "Dag": ["ma"],
-            "Datum": ["20-10-25"],
-            "Vertrek": ["Den Haag"],
-        })
+        df = pd.DataFrame(
+            {
+                "Dag": ["ma"],
+                "Datum": ["20-10-25"],
+                "Vertrek": ["Den Haag"],
+            }
+        )
         assert parser.can_parse(df) is True
 
     def test_cannot_parse_consumer_format(self) -> None:
         """Test parser rejects consumer format."""
         parser = BusinessParser()
-        df = pd.DataFrame({
-            "Datum": ["5/9/2025"],
-            "Transactie": ["Reis"],
-        })
+        df = pd.DataFrame(
+            {
+                "Datum": ["5/9/2025"],
+                "Transactie": ["Reis"],
+            }
+        )
         assert parser.can_parse(df) is False
 
     def test_parse_business_csv(self, sample_business_csv: Path) -> None:
@@ -105,20 +115,24 @@ class TestConsumerParser:
     def test_can_parse_consumer_format(self) -> None:
         """Test parser recognizes consumer format."""
         parser = ConsumerParser()
-        df = pd.DataFrame({
-            "Datum": ["5/9/2025"],
-            "Transactie": ["Reis"],
-            "Kl": [2],
-        })
+        df = pd.DataFrame(
+            {
+                "Datum": ["5/9/2025"],
+                "Transactie": ["Reis"],
+                "Kl": [2],
+            }
+        )
         assert parser.can_parse(df) is True
 
     def test_cannot_parse_business_format(self) -> None:
         """Test parser rejects business format."""
         parser = ConsumerParser()
-        df = pd.DataFrame({
-            "Dag": ["ma"],
-            "Gefactureerd": ["Nee"],
-        })
+        df = pd.DataFrame(
+            {
+                "Dag": ["ma"],
+                "Gefactureerd": ["Nee"],
+            }
+        )
         assert parser.can_parse(df) is False
 
     def test_parse_consumer_csv(self, sample_consumer_csv: Path) -> None:

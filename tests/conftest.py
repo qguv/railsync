@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from railsync.models.ns_trip import NSTrip, TravelClass, TripType, NSExportFormat
+from railsync.models.ns_trip import NSExportFormat, NSTrip, TravelClass, TripType
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def fixtures_dir() -> Path:
 
 
 @pytest.fixture
-def sample_business_csv(fixtures_dir: Path, tmp_path: Path) -> Path:
+def sample_business_csv(_fixtures_dir: Path, tmp_path: Path) -> Path:
     """Create a sample business CSV file."""
     content = """Dag,Datum,Product,klasse,Check in,Vertrek,Check uit,Bestemming,Omschrijving,Kenmerk,Prijs (excl.,Prijs (incl.,Prive/Zakelijk,Gefactureerd,Kaarthouder,Kaartnummer,Kaartnummer
 ma,20-10-25,Treinreizer 1e,1e,16:07,Den Haag,16:47,Heemstede,Check-in en -uit: Den,,€ 14.97,,Nee,meneer S.,35280704,905453930
