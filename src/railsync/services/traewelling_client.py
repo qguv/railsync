@@ -84,6 +84,7 @@ class TraewellingClient:
         headers = {
             "Accept": "application/json",
             "Content-Type": "application/json",
+            "User-Agent": "railsync/0.1.1",
         }
         if self.access_token:
             headers["Authorization"] = f"Bearer {self.access_token}"
