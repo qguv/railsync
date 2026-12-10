@@ -123,7 +123,7 @@ RailSync automatically detects the format.
 
 ```bash
 # Install with dev dependencies
-uv sync
+uv sync --extra dev
 
 # Run linting
 uv run ruff check src/ tests/
