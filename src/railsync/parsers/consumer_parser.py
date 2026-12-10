@@ -1,6 +1,6 @@
 """Parser for NS Consumer export (CSV from NS App/Website)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -120,6 +120,8 @@ class ConsumerParser(BaseParser):
         check_out_time = (
             self._parse_datetime(date_str, check_out_str) if check_out_str else None
         )
+        if check_out_time is not None and check_out_time <= check_in_time:
+            check_out_time += timedelta(days=1)
 
         # Determine if trip is complete
         destination = self._get_value(row, "bestemming", "")
