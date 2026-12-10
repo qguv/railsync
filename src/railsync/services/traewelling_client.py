@@ -31,6 +31,9 @@ class TraewellingAPIError(Exception):
         self.status_code = status_code
         self.response = response
 
+    def __str__(self):
+        return f"{super().__str__()} {str(self.response)}"
+
 
 class TraewellingClient:
     """Client for Träwelling API with OAuth2 authentication.
